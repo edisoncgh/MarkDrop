@@ -31,7 +31,19 @@ class StaticSiteGenerator:
 
     def _load_site_config(self):
         """加载站点配置"""
-        from ..models import SiteConfig
+        from ..models import Post, SiteConfig
+
+        # 博客天数：有已发布博文时按最早发布时间自动计算，否则回退到手工配置
+        oldest = (
+            Post.objects.filter(status="published", published_at__isnull=False)
+            .order_by("published_at")
+            .values_list("published_at", flat=True)
+            .first()
+        )
+        if oldest:
+            days = str((timezone.now().date() - oldest.date()).days)
+        else:
+            days = SiteConfig.get("site.days", "365")
 
         return {
             "title": SiteConfig.get("site.title", "我的博客"),
@@ -39,7 +51,7 @@ class StaticSiteGenerator:
             "author": SiteConfig.get("author.name", ""),
             "url": SiteConfig.get("site.url", ""),
             "email": SiteConfig.get("site.email", ""),
-            "days": SiteConfig.get("site.days", "365"),
+            "days": days,
         }
 
     def _get_context(self, extra=None, static_prefix="static", url_prefix=""):
@@ -298,7 +310,9 @@ class StaticSiteGenerator:
         from ..models import SiteConfig, Post, Moment, FriendLink
 
         print("[ABOUT] 生成关于页...")
-        about_content = SiteConfig.get("about.content", "")
+        from blog.utils import render_markdown
+
+        about_content = render_markdown(SiteConfig.get("about.content", ""))
         posts = Post.objects.filter(status="published")
         moments = Moment.objects.all()
         links = FriendLink.objects.filter(is_active=True)
