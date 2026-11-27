@@ -1,13 +1,14 @@
 from django.contrib import admin
 from django.contrib import messages
+from django.core.management import call_command
 from django.utils.html import format_html
 from .models import Post, Category, Tag, Moment, FriendLink, SiteConfig
+from .utils.generator import StaticSiteGenerator
 
 
 def regenerate_static(modeladmin, request, queryset):
     """重新生成静态页面"""
     try:
-        from blog.utils.generator import StaticSiteGenerator
         generator = StaticSiteGenerator()
         generator.generate_all()
         messages.success(request, '静态页面生成成功！')
@@ -84,24 +85,43 @@ class PostAdmin(admin.ModelAdmin):
 
     def response_add(self, request, obj, post_url_continue=None):
         """新建文章后，如果点了"保存并生成"则触发静态生成"""
-        if '_save_and_generate' in request.POST:
+        if '_save_and_publish' in request.POST:
+            self._save_generate_push(request)
+        elif '_save_and_generate' in request.POST:
             self._try_generate(request)
         return super().response_add(request, obj, post_url_continue)
 
     def response_change(self, request, obj):
         """编辑文章后，如果点了"保存并生成"则触发静态生成"""
-        if '_save_and_generate' in request.POST:
+        if '_save_and_publish' in request.POST:
+            self._save_generate_push(request)
+        elif '_save_and_generate' in request.POST:
             self._try_generate(request)
         return super().response_change(request, obj)
 
     def _try_generate(self, request):
         try:
-            from blog.utils.generator import StaticSiteGenerator
             generator = StaticSiteGenerator()
             generator.generate_all()
             messages.success(request, '文章已保存，静态页面生成成功！')
         except Exception as e:
             messages.warning(request, f'文章已保存，但静态页面生成失败: {str(e)}')
+
+    def _try_push(self, request):
+        """执行推送，失败仅警告不影响已保存内容"""
+        from io import StringIO
+
+        out = StringIO()
+        try:
+            call_command("push", stdout=out)
+            messages.success(request, f'推送完成: {out.getvalue().strip().splitlines()[-1] if out.getvalue().strip() else "无变更"}')
+        except Exception as e:
+            messages.warning(request, f'已生成，但推送失败: {str(e)}（可稍后手动 python manage.py push）')
+
+    def _save_generate_push(self, request):
+        """生成并推送的串联流程"""
+        self._try_generate(request)
+        self._try_push(request)
 
     class Media:
         css = {

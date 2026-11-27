@@ -3,6 +3,7 @@ import json
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from blog.models import Category, Tag
@@ -105,3 +106,52 @@ def tag_quick_create(request: HttpRequest) -> JsonResponse:
             "slug": tag.slug,
         },
     })
+
+ALLOWED_IMAGE_TYPES = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+}
+MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10MB
+
+
+@require_POST
+@staff_member_required
+def upload_image(request: HttpRequest) -> JsonResponse:
+    """图片上传 API — 接收 EasyMDE 编辑器上传的图片，保存到 media/uploads/"""
+    f = request.FILES.get("image")
+    if not f:
+        return JsonResponse({"error": "未接收到文件"}, status=400)
+
+    ext = ALLOWED_IMAGE_TYPES.get(f.content_type or "")
+    if not ext:
+        return JsonResponse({"error": "仅支持 PNG/JPEG/GIF/WebP 图片"}, status=400)
+
+    if f.size > MAX_IMAGE_SIZE:
+        return JsonResponse({"error": "图片不能超过 10MB"}, status=400)
+
+    # 用 Pillow 验证图片真实性（content_type 可伪造）
+    try:
+        from PIL import Image
+        Image.open(f).verify()
+        f.seek(0)
+    except Exception:
+        return JsonResponse({"error": "文件不是有效的图片"}, status=400)
+
+    # 文件名清洗：时间戳 + slugify 原文件名
+    from pathlib import Path as _Path
+    from slugify import slugify
+
+    stem = slugify(_Path(f.name).stem) or "image"
+    now = timezone.now()
+    filename = f"{int(now.timestamp() * 1000)}-{stem}{ext}"
+    path = f"uploads/{now:%Y/%m}/{filename}"
+
+    from django.conf import settings
+    from django.core.files.storage import default_storage
+
+    saved_path = default_storage.save(path, f)
+    url = f"{settings.MEDIA_URL}{saved_path}"
+    return JsonResponse({"data": {"filePath": url}})
+

@@ -44,7 +44,7 @@
         </header>
         
         <div class="post-content">
-            {{ post.content_html|safe }}
+            {{ post_content_html|default:post.content_html|safe }}
         </div>
         
         <footer class="post-footer" style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 0.875rem;">

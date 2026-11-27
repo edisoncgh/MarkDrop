@@ -237,6 +237,19 @@ class StaticSiteGenerator:
         html = render_to_string("pages/search.html", context)
         self._write_page("search.html", html)
 
+    def _copy_media(self):
+        """复制 media 上传文件到输出目录"""
+        media_src = Path(settings.MEDIA_ROOT)
+        if not media_src.exists():
+            return
+        dest = self.output_dir / "media"
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(
+            media_src, dest, ignore=shutil.ignore_patterns("._*", ".DS_Store")
+        )
+        print("[MEDIA] 复制上传文件...")
+
     def generate_all(self):
         """生成全部静态页面"""
         print("[START] 开始生成静态站点...")
@@ -244,6 +257,7 @@ class StaticSiteGenerator:
         self._clean_output()
         self._copy_static()
         self._write_gitignore()
+        self._copy_media()
 
         self._generate_index()
         self._generate_posts()
@@ -313,12 +327,18 @@ class StaticSiteGenerator:
                 if self.site_config.get("url")
                 else f"{url_prefix}posts/{year}/{post.slug}.html"
             )
+            # 将内容中的 /media/ 引用重写为相对路径（静态输出无 /media/ 前缀）
+            content_html = (post.content_html or "").replace(
+                'src="/media/', f'src="{url_prefix}media/'
+            )
+
             context = self._get_context(
                 {
                     "post": post,
                     "prev_post": prev_post,
                     "next_post": next_post,
                     "post_absolute_url": post_absolute_url,
+                    "post_content_html": content_html,
                 },
                 static_prefix=static_prefix,
                 url_prefix=url_prefix,

@@ -41,6 +41,19 @@ document.addEventListener('DOMContentLoaded', function() {
             delay: 5000
         },
         placeholder: '在此输入 Markdown 内容...',
+        uploadImage: true,
+        imagePathAbsolute: true,
+        imageUploadEndpoint: '/api/upload-image/',
+        imageCSRFToken: getCSRFToken(),
+        imageMaxSize: 10 * 1024 * 1024,
+        imageTexts: {
+            sbInit: '拖拽或粘贴图片到这里上传',
+            sbOnDragEnter: '松开鼠标上传图片',
+            sbOnDrop: '上传中 #images_names#...',
+            sbProgress: '上传中 #progress#%',
+            sbSuccess: '图片上传成功',
+            sbError: '图片上传失败: #error#'
+        },
         status: ['autosave', 'lines', 'words'],
         toolbar: [
             'bold', 'italic', 'heading', '|',

@@ -20,4 +20,14 @@ document.addEventListener('DOMContentLoaded', function() {
     saveAndGenBtn.style.cssText = 'background:#67c23a; border-color:#67c23a; color:#fff; margin-left:8px; cursor:pointer; padding:6px 16px; border-radius:4px;';
 
     saveBtn.parentNode.insertBefore(saveAndGenBtn, saveBtn.nextSibling);
+
+    // 创建"保存并发布上线"按钮（生成 + 推送）
+    var publishBtn = document.createElement('input');
+    publishBtn.type = 'submit';
+    publishBtn.name = '_save_and_publish';
+    publishBtn.value = '保存并发布上线';
+    publishBtn.className = 'default';
+    publishBtn.style.cssText = 'background:#409eff; border-color:#409eff; color:#fff; margin-left:8px; cursor:pointer; padding:6px 16px; border-radius:4px;';
+
+    saveAndGenBtn.parentNode.insertBefore(publishBtn, saveAndGenBtn.nextSibling);
 });
