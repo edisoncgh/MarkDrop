@@ -13,6 +13,7 @@
     margin: 0;
     padding: 0;
     background: transparent;
+    border: none;
 }
 
 /* ===== 深色主题 ===== */
@@ -179,3 +180,14 @@
 [data-theme="light"] .highlight .vi  { color: #19177C } /* Name.Variable.Instance */
 [data-theme="light"] .highlight .vm  { color: #19177C } /* Name.Variable.Magic */
 [data-theme="light"] .highlight .il  { color: #666 } /* Literal.Number.Integer.Long */
+
+/* ===== 容器卡片化（覆盖主题背景，统一站点变量） ===== */
+:root .highlight,
+[data-theme="dark"] .highlight,
+[data-theme="light"] .highlight {
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin: var(--spacing-lg) 0;
+}
