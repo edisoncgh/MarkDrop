@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}搜索 - {{ site.title|default:'EDGP Blog' }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1 class="page-title">🔍 搜索</h1>
+    <p class="page-description">在所有博文中搜索标题、标签与正文</p>
+</header>
+
+<main class="container" style="padding-bottom: 3rem;">
+    <div class="search-box">
+        <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="输入关键词，支持多词空格分隔…"
+            autocomplete="off"
+            autofocus
+        >
+    </div>
+    <div id="searchStatus" class="search-status"></div>
+    <div id="searchResults" class="search-results"></div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const input = document.getElementById('searchInput');
+    const statusEl = document.getElementById('searchStatus');
+    const resultsEl = document.getElementById('searchResults');
+    let index = null;
+    let loading = false;
+
+    function loadIndex() {
+        if (index || loading) return;
+        loading = true;
+        statusEl.textContent = '索引加载中…';
+        fetch('search-index.json')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                index = data;
+                loading = false;
+                statusEl.textContent = '';
+                if (input.value.trim()) performSearch();
+            })
+            .catch(function () {
+                statusEl.textContent = '索引加载失败，请稍后重试';
+                loading = false;
+            });
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function makeExcerpt(text, terms) {
+        const lower = text.toLowerCase();
+        let pos = -1;
+        for (const t of terms) {
+            const i = lower.indexOf(t);
+            if (i !== -1 && (pos === -1 || i < pos)) pos = i;
+        }
+        if (pos === -1) return escapeHtml(text.slice(0, 120)) + (text.length > 120 ? '…' : '');
+        const start = Math.max(0, pos - 40);
+        const end = Math.min(text.length, pos + 80);
+        return (start > 0 ? '…' : '') + escapeHtml(text.slice(start, end)) + (end < text.length ? '…' : '');
+    }
+
+    function performSearch() {
+        if (!index) { loadIndex(); return; }
+        const query = input.value.trim().toLowerCase();
+        if (!query) {
+            resultsEl.innerHTML = '';
+            statusEl.textContent = '';
+            return;
+        }
+        const terms = query.split(/\s+/).filter(Boolean);
+
+        const scored = [];
+        for (const item of index) {
+            const title = item.t.toLowerCase();
+            const cat = (item.c || '').toLowerCase();
+            const tags = (item.g || []).join(' ').toLowerCase();
+            const text = item.x.toLowerCase();
+            let score = 0;
+            let allMatch = true;
+            for (const term of terms) {
+                let s = 0;
+                if (title.includes(term)) s += 10;
+                if (tags.includes(term)) s += 4;
+                if (cat.includes(term)) s += 4;
+                if (text.includes(term)) s += 1;
+                if (s === 0) { allMatch = false; break; }
+                score += s;
+            }
+            if (allMatch) scored.push({ item: item, score: score });
+        }
+
+        scored.sort(function (a, b) { return b.score - a.score; });
+        const shown = scored.slice(0, 30);
+
+        statusEl.textContent = scored.length
+            ? '共找到 ' + scored.length + ' 篇' + (scored.length > 30 ? '，显示前 30 篇' : '')
+            : '没有找到相关内容';
+
+        resultsEl.innerHTML = shown.map(function (r) {
+            const it = r.item;
+            const tagsHtml = (it.g || []).map(function (t) {
+                return '<span class="tag">' + escapeHtml(t) + '</span>';
+            }).join(' ');
+            return '<article class="post-card">'
+                + '<h2 class="post-card-title"><a href="' + it.u + '">' + escapeHtml(it.t) + '</a></h2>'
+                + '<div class="post-card-meta"><span class="post-card-meta-item">' + it.d + '</span>'
+                + (it.c ? '<span class="category">' + escapeHtml(it.c) + '</span>' : '')
+                + ' ' + tagsHtml + '</div>'
+                + '<p class="post-card-excerpt">' + makeExcerpt(it.x, terms) + '</p>'
+                + '</article>';
+        }).join('');
+    }
+
+    let timer = null;
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(performSearch, 200);
+    });
+    input.addEventListener('focus', loadIndex);
+})();
+</script>
+{% endblock %}

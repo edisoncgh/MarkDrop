@@ -6,6 +6,7 @@
     <meta name="description" content="{% block meta_description %}{{ site.description|default:'' }}{% endblock %}">
     {% include 'components/header.html' %}
     <title>{% block title %}{{ site.title|default:'EDGP Blog' }}{% endblock %}</title>
+    {% if site.url %}<link rel="alternate" type="application/atom+xml" title="{{ site.title|default:'EDGP Blog' }} Feed" href="{{ site.url }}/feed.xml">{% endif %}
     <link rel="stylesheet" href="{{ static_prefix }}/css/main.css">
     {% block extra_head %}{% endblock %}
 </head>

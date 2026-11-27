@@ -52,6 +52,10 @@ class StaticSiteGenerator:
             "url": SiteConfig.get("site.url", ""),
             "email": SiteConfig.get("site.email", ""),
             "days": days,
+            "giscus_repo": SiteConfig.get("giscus.repo", ""),
+            "giscus_repo_id": SiteConfig.get("giscus.repo_id", ""),
+            "giscus_category": SiteConfig.get("giscus.category", ""),
+            "giscus_category_id": SiteConfig.get("giscus.category_id", ""),
         }
 
     def _get_context(self, extra=None, static_prefix="static", url_prefix=""):
@@ -122,6 +126,117 @@ class StaticSiteGenerator:
         content = "# macOS 元数据垃圾文件\n._*\n.DS_Store\n"
         (self.output_dir / ".gitignore").write_text(content, encoding="utf-8")
 
+    def _generate_feed(self):
+        """生成 Atom feed.xml（最近 20 篇已发布博文）"""
+        import xml.etree.ElementTree as ET
+        from xml.dom import minidom
+
+        from ..models import Post
+
+        print("[FEED] 生成 feed.xml...")
+        site_url = self.site_config.get("url", "").rstrip("/")
+        if not site_url:
+            print("  跳过: 未配置 site.url")
+            return
+
+        ns = "http://www.w3.org/2005/Atom"
+        ET.register_namespace("", ns)
+
+        feed = ET.Element(f"{{{ns}}}feed")
+        ET.SubElement(feed, f"{{{ns}}}title").text = self.site_config["title"]
+        ET.SubElement(feed, f"{{{ns}}}id").text = site_url + "/"
+        ET.SubElement(feed, f"{{{ns}}}updated").text = timezone.now().isoformat()
+        link_self = ET.SubElement(feed, f"{{{ns}}}link")
+        link_self.set("rel", "self")
+        link_self.set("href", f"{site_url}/feed.xml")
+        link_alt = ET.SubElement(feed, f"{{{ns}}}link")
+        link_alt.set("rel", "alternate")
+        link_alt.set("href", site_url + "/")
+        if self.site_config.get("author"):
+            author = ET.SubElement(feed, f"{{{ns}}}author")
+            ET.SubElement(author, f"{{{ns}}}name").text = self.site_config["author"]
+
+        posts = Post.objects.filter(status="published").order_by("-published_at")[:20]
+        for post in posts:
+            year = (
+                post.published_at.year if post.published_at else post.created_at.year
+            )
+            post_url = f"{site_url}/posts/{year}/{post.slug}.html"
+
+            entry = ET.SubElement(feed, f"{{{ns}}}entry")
+            ET.SubElement(entry, f"{{{ns}}}title").text = post.title
+            ET.SubElement(entry, f"{{{ns}}}id").text = post_url
+            link = ET.SubElement(entry, f"{{{ns}}}link")
+            link.set("href", post_url)
+            if post.published_at:
+                ET.SubElement(entry, f"{{{ns}}}published").text = (
+                    post.published_at.isoformat()
+                )
+                ET.SubElement(entry, f"{{{ns}}}updated").text = (
+                    post.updated_at.isoformat()
+                )
+            if post.category:
+                cat = ET.SubElement(entry, f"{{{ns}}}category")
+                cat.set("term", post.category.name)
+            content = ET.SubElement(entry, f"{{{ns}}}content")
+            content.set("type", "html")
+            content.text = post.content_html or ""
+
+        raw = ET.tostring(feed, encoding="unicode")
+        pretty = minidom.parseString(raw).toprettyxml(indent="  ")
+        pretty = "\n".join(
+            line for line in pretty.splitlines() if line.strip()
+        )
+        self._write_page("feed.xml", pretty)
+
+    def _generate_search_index(self):
+        """生成 search-index.json — 纯静态客户端搜索的数据源"""
+        import html as html_mod
+        import json
+        import re
+
+        from ..models import Post
+
+        print("[SEARCH] 生成搜索索引...")
+
+        def strip_html(raw_html):
+            text = re.sub(r"<[^>]+>", " ", raw_html or "")
+            text = html_mod.unescape(text)
+            return re.sub(r"\s+", " ", text).strip()
+
+        posts = Post.objects.filter(status="published").order_by("-published_at")
+        index = []
+        for post in posts:
+            year = (
+                post.published_at.year if post.published_at else post.created_at.year
+            )
+            index.append(
+                {
+                    "t": post.title,
+                    "u": f"posts/{year}/{post.slug}.html",
+                    "d": post.published_at.strftime("%Y-%m-%d")
+                    if post.published_at
+                    else "",
+                    "c": post.category.name if post.category else "",
+                    "g": [tag.name for tag in post.tags.all()],
+                    "x": strip_html(post.content_html),
+                }
+            )
+
+        payload = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+        self._write_page("search-index.json", payload)
+
+    def _generate_search_page(self):
+        """生成搜索页"""
+        print("[SEARCH] 生成搜索页...")
+        context = self._get_context(
+            {},
+            static_prefix="static",
+            url_prefix="",
+        )
+        html = render_to_string("pages/search.html", context)
+        self._write_page("search.html", html)
+
     def generate_all(self):
         """生成全部静态页面"""
         print("[START] 开始生成静态站点...")
@@ -138,6 +253,9 @@ class StaticSiteGenerator:
         self._generate_moments()
         self._generate_friends()
         self._generate_about()
+        self._generate_feed()
+        self._generate_search_index()
+        self._generate_search_page()
 
         print("[DONE] 静态站点生成完成！")
 
