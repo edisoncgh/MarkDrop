@@ -60,11 +60,15 @@ python manage.py createsuperuser
 
 ### 本地运行
 
+macOS 上可以直接双击项目根目录的 `启动EDGP.command`：它会启动本地服务并自动打开 `http://127.0.0.1:8000/`。
+
+也可以在终端手动运行：
+
 ```bash
-python manage.py runserver
+.venv/bin/python manage.py runserver
 ```
 
-访问 `http://127.0.0.1:8000/` 进入管理入口页，点击进入后台撰写内容。
+访问 `http://127.0.0.1:8000/` 进入管理入口页，点击进入后台撰写内容。停止服务时在终端按 `Ctrl+C`。
 
 ### 生成静态站点
 
