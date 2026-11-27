@@ -6,8 +6,12 @@
 // 移动端菜单切换
 function toggleMenu() {
   const menu = document.getElementById('navMenu');
+  const button = document.querySelector('.navbar-toggle');
   if (menu) {
-    menu.classList.toggle('active');
+    const isOpen = menu.classList.toggle('active');
+    if (button) {
+      button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
   }
 }
 
@@ -50,8 +54,12 @@ document.addEventListener('DOMContentLoaded', function() {
   menuLinks.forEach(link => {
     link.addEventListener('click', function() {
       const menu = document.getElementById('navMenu');
-      if (menu && window.innerWidth <= 768) {
+      if (menu && window.innerWidth <= 900) {
         menu.classList.remove('active');
+        const button = document.querySelector('.navbar-toggle');
+        if (button) {
+          button.setAttribute('aria-expanded', 'false');
+        }
       }
     });
   });
@@ -135,37 +143,24 @@ function addCopyButtons() {
 // 返回顶部按钮（可选）
 function addBackToTop() {
   const button = document.createElement('button');
-  button.innerHTML = '↑';
   button.className = 'back-to-top';
-  button.style.cssText = `
-    position: fixed;
-    bottom: 30px;
-    right: 30px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--color-bg-secondary);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    font-size: 20px;
-    cursor: pointer;
-    opacity: 0;
-    visibility: hidden;
-    transition: all 0.3s;
-    z-index: 99;
+  button.type = 'button';
+  button.setAttribute('aria-label', '返回顶部');
+  button.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 19V5"></path>
+      <path d="M5 12l7-7 7 7"></path>
+    </svg>
   `;
 
   document.body.appendChild(button);
 
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 300) {
-      button.style.opacity = '1';
-      button.style.visibility = 'visible';
-    } else {
-      button.style.opacity = '0';
-      button.style.visibility = 'hidden';
-    }
-  });
+  const updateVisibility = () => {
+    button.classList.toggle('is-visible', window.scrollY > 300);
+  };
+
+  updateVisibility();
+  window.addEventListener('scroll', updateVisibility, { passive: true });
 
   button.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -175,23 +170,18 @@ function addBackToTop() {
 // 阅读进度条（可选）
 function addReadingProgress() {
   const progressBar = document.createElement('div');
-  progressBar.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--color-accent), var(--color-success));
-    z-index: 1000;
-    transition: width 0.1s;
-  `;
+  progressBar.className = 'reading-progress';
   document.body.appendChild(progressBar);
 
-  window.addEventListener('scroll', () => {
+  const updateProgress = () => {
     const scrollTop = window.scrollY;
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
     progressBar.style.width = progress + '%';
-  });
+  };
+
+  updateProgress();
+  window.addEventListener('scroll', updateProgress, { passive: true });
 }
 
 // 初始化

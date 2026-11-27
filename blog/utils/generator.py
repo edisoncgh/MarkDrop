@@ -230,7 +230,7 @@ class StaticSiteGenerator:
         """生成搜索页"""
         print("[SEARCH] 生成搜索页...")
         context = self._get_context(
-            {},
+            {"active_page": "search"},
             static_prefix="static",
             url_prefix="",
         )
@@ -278,7 +278,8 @@ class StaticSiteGenerator:
         from ..models import Post, Category, Tag, Moment
 
         print("[PAGE] 生成首页...")
-        posts = Post.objects.filter(status="published").order_by("-published_at")[:10]
+        published_posts = Post.objects.filter(status="published").order_by("-published_at")
+        posts = published_posts[:10]
         categories = Category.objects.all()
         tags = Tag.objects.all()
         moments = Moment.objects.all().order_by("-created_at")[:5]
@@ -289,6 +290,10 @@ class StaticSiteGenerator:
                 "categories": categories,
                 "tags": tags,
                 "moments": moments,
+                "post_count": published_posts.count(),
+                "category_count": categories.count(),
+                "tag_count": tags.count(),
+                "active_page": "home",
             },
             static_prefix="static",
             url_prefix="",
@@ -306,7 +311,7 @@ class StaticSiteGenerator:
 
         # 先生成博文列表页 (output/posts.html)
         list_context = self._get_context(
-            {"posts": posts},
+            {"posts": posts, "active_page": "posts"},
             static_prefix="static",
             url_prefix="",
         )
@@ -339,6 +344,7 @@ class StaticSiteGenerator:
                     "next_post": next_post,
                     "post_absolute_url": post_absolute_url,
                     "post_content_html": content_html,
+                    "active_page": "posts",
                 },
                 static_prefix=static_prefix,
                 url_prefix=url_prefix,
@@ -363,7 +369,11 @@ class StaticSiteGenerator:
             year_groups.append({"year": year, "posts": list(year_posts)})
 
         context = self._get_context(
-            {"year_groups": year_groups, "total_count": posts.count()},
+            {
+                "year_groups": year_groups,
+                "total_count": posts.count(),
+                "active_page": "archive",
+            },
             static_prefix="static",
             url_prefix="",  # 首页在根目录，无需前缀
         )
@@ -379,7 +389,7 @@ class StaticSiteGenerator:
         # 生成标签列表页
         tags = Tag.objects.all()
         context = self._get_context(
-            {"tags": tags},
+            {"tags": tags, "active_page": "tags"},
             static_prefix="../static",  # 从 tags/ 回到 static/
             url_prefix="../",  # 从 tags/ 回到根目录
         )
@@ -390,7 +400,7 @@ class StaticSiteGenerator:
         for tag in tags:
             posts = Post.objects.filter(status="published", tags=tag)
             context = self._get_context(
-                {"tag": tag, "posts": posts},
+                {"tag": tag, "posts": posts, "active_page": "tags"},
                 static_prefix="../static",  # 从 tags/ 回到 static
                 url_prefix="../",  # 从 tags/ 回到根目录 (含尾部斜杠)
             )
@@ -406,7 +416,7 @@ class StaticSiteGenerator:
         for cat in Category.objects.all():
             posts = Post.objects.filter(status="published", category=cat)
             context = self._get_context(
-                {"category": cat, "posts": posts},
+                {"category": cat, "posts": posts, "active_page": "posts"},
                 static_prefix="../static",  # 从 categories/ 回到 static
                 url_prefix="../",  # 从 categories/ 回到根目录 (含尾部斜杠)
             )
@@ -421,7 +431,7 @@ class StaticSiteGenerator:
         moments = Moment.objects.all().order_by("-created_at")
 
         context = self._get_context(
-            {"moments": moments},
+            {"moments": moments, "active_page": "moments"},
             static_prefix="static",
             url_prefix="",
         )
@@ -436,7 +446,7 @@ class StaticSiteGenerator:
         links = FriendLink.objects.filter(is_active=True).order_by("order", "name")
 
         context = self._get_context(
-            {"links": links},
+            {"links": links, "active_page": "friends"},
             static_prefix="static",
             url_prefix="",
         )
@@ -461,6 +471,7 @@ class StaticSiteGenerator:
                 "posts": posts,
                 "moments": moments,
                 "links": links,
+                "active_page": "about",
             },
             static_prefix="static",
             url_prefix="",

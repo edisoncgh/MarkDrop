@@ -4,18 +4,49 @@
 {% block title %}{{ site.title|default:'EDGP Blog' }}{% endblock %}
 
 {% block content %}
-<main class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
-    
+<main class="container page-main">
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="hero-kicker">{{ site.author|default:'博主' }} 的技术笔记</p>
+            <h1 class="hero-title">{{ site.title|default:'EDGP Blog' }}</h1>
+            {% if site.description %}
+            <p class="hero-description">{{ site.description }}</p>
+            {% endif %}
+            <div class="hero-actions">
+                <a href="{{ url_prefix }}posts.html" class="btn btn-primary">浏览博文</a>
+                <a href="{{ url_prefix }}search.html" class="btn btn-secondary">搜索文章</a>
+            </div>
+        </div>
+        <dl class="hero-stats" aria-label="站点统计">
+            <div class="hero-stat">
+                <dt class="hero-stat-label">博文</dt>
+                <dd class="hero-stat-number">{{ post_count|default:0 }}</dd>
+            </div>
+            <div class="hero-stat">
+                <dt class="hero-stat-label">分类</dt>
+                <dd class="hero-stat-number">{{ category_count|default:0 }}</dd>
+            </div>
+            <div class="hero-stat">
+                <dt class="hero-stat-label">标签</dt>
+                <dd class="hero-stat-number">{{ tag_count|default:0 }}</dd>
+            </div>
+            <div class="hero-stat">
+                <dt class="hero-stat-label">开博天数</dt>
+                <dd class="hero-stat-number">{{ site.days|default:0 }}</dd>
+            </div>
+        </dl>
+    </section>
+
     <!-- 说说区域（无内容时整块隐藏） -->
     {% if moments %}
-    <section style="margin-bottom: 3rem;">
-        <h2 style="font-size: 1.25rem; margin-bottom: 1.5rem; color: var(--color-text); display: flex; align-items: center; gap: 0.5rem;">
-            <span>💭</span> 最新说说
-            <a href="{{ url_prefix }}moments.html" style="font-size: 0.85rem; font-weight: normal; margin-left: auto;">查看全部 →</a>
-        </h2>
-        
+    <section class="home-section">
+        <div class="section-header">
+            <h2 class="section-title">最新说说</h2>
+            <a href="{{ url_prefix }}moments.html" class="section-link">查看全部</a>
+        </div>
+
         {% for moment in moments|slice:":2" %}
-        <article class="moment-card" style="margin-bottom: 1rem;">
+        <article class="moment-card">
             <div class="moment-header">
                 <div class="moment-avatar">{{ site.author|first|default:'B' }}</div>
                 <div>
@@ -39,12 +70,12 @@
     {% endif %}
 
     <!-- 博文区域 -->
-    <section>
-        <h2 style="font-size: 1.25rem; margin-bottom: 1.5rem; color: var(--color-text); display: flex; align-items: center; gap: 0.5rem;">
-            <span>📝</span> 最新博文
-            <a href="{{ url_prefix }}posts.html" style="font-size: 0.85rem; font-weight: normal; margin-left: auto;">查看全部 →</a>
-        </h2>
-        
+    <section class="home-section">
+        <div class="section-header">
+            <h2 class="section-title">最新博文</h2>
+            <a href="{{ url_prefix }}posts.html" class="section-link">查看全部</a>
+        </div>
+
         <div class="post-list">
             {% for post in posts|slice:":5" %}
             <article class="post-card">
@@ -72,7 +103,7 @@
                         <a href="{{ url_prefix }}tags/{{ tag.slug }}.html" class="tag">{{ tag.name }}</a>
                         {% endfor %}
                     </div>
-                    <a href="{{ url_prefix }}posts/{{ post.published_at.year }}/{{ post.slug }}.html" class="btn btn-secondary">阅读全文 →</a>
+                    <a href="{{ url_prefix }}posts/{{ post.published_at.year }}/{{ post.slug }}.html" class="btn btn-secondary">阅读全文</a>
                 </div>
             </article>
             {% empty %}

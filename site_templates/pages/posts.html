@@ -6,7 +6,7 @@
 {% block content %}
 <!-- 页面头部 -->
 <header class="page-header">
-    <h1 class="page-title">📝 博文</h1>
+    <h1 class="page-title">博文</h1>
     <p class="page-description">共 {{ posts|length }} 篇博文</p>
 </header>
 
@@ -39,7 +39,7 @@
                     <a href="{{ url_prefix }}tags/{{ tag.slug }}.html" class="tag">{{ tag.name }}</a>
                     {% endfor %}
                 </div>
-                <a href="{{ url_prefix }}posts/{{ post.published_at.year }}/{{ post.slug }}.html" class="btn btn-secondary">阅读全文 →</a>
+                <a href="{{ url_prefix }}posts/{{ post.published_at.year }}/{{ post.slug }}.html" class="btn btn-secondary">阅读全文</a>
             </div>
         </article>
         {% empty %}

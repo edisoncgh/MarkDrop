@@ -2,8 +2,18 @@
 <nav class="navbar">
   <div class="container navbar-inner">
     <a href="{{ url_prefix }}index.html" class="navbar-brand">{{ site.title|default:'EDGP Blog' }}</a>
+    <ul class="navbar-menu" id="navMenu">
+      <li><a href="{{ url_prefix }}index.html" class="nav-link{% if active_page == 'home' %} active{% endif %}"{% if active_page == 'home' %} aria-current="page"{% endif %}>首页</a></li>
+      <li><a href="{{ url_prefix }}posts.html" class="nav-link{% if active_page == 'posts' %} active{% endif %}"{% if active_page == 'posts' %} aria-current="page"{% endif %}>博文</a></li>
+      <li><a href="{{ url_prefix }}search.html" class="nav-link{% if active_page == 'search' %} active{% endif %}"{% if active_page == 'search' %} aria-current="page"{% endif %}>搜索</a></li>
+      <li><a href="{{ url_prefix }}archive.html" class="nav-link{% if active_page == 'archive' %} active{% endif %}"{% if active_page == 'archive' %} aria-current="page"{% endif %}>归档</a></li>
+      <li><a href="{{ url_prefix }}tags/index.html" class="nav-link{% if active_page == 'tags' %} active{% endif %}"{% if active_page == 'tags' %} aria-current="page"{% endif %}>标签</a></li>
+      <li><a href="{{ url_prefix }}moments.html" class="nav-link{% if active_page == 'moments' %} active{% endif %}"{% if active_page == 'moments' %} aria-current="page"{% endif %}>说说</a></li>
+      <li><a href="{{ url_prefix }}friends.html" class="nav-link{% if active_page == 'friends' %} active{% endif %}"{% if active_page == 'friends' %} aria-current="page"{% endif %}>友链</a></li>
+      <li><a href="{{ url_prefix }}about.html" class="nav-link{% if active_page == 'about' %} active{% endif %}"{% if active_page == 'about' %} aria-current="page"{% endif %}>关于</a></li>
+    </ul>
     <div class="navbar-actions">
-      <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+      <button class="theme-toggle" type="button" onclick="toggleTheme()" title="切换主题" aria-label="切换主题">
         <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
@@ -19,21 +29,11 @@
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
         </svg>
       </button>
-      <button class="navbar-toggle" onclick="toggleMenu()">
+      <button class="navbar-toggle" type="button" onclick="toggleMenu()" aria-label="打开导航菜单" aria-controls="navMenu" aria-expanded="false">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 12h18M3 6h18M3 18h18"></path>
         </svg>
       </button>
     </div>
-    <ul class="navbar-menu" id="navMenu">
-      <li><a href="{{ url_prefix }}index.html">首页</a></li>
-      <li><a href="{{ url_prefix }}posts.html">博文</a></li>
-      <li><a href="{{ url_prefix }}search.html">搜索</a></li>
-      <li><a href="{{ url_prefix }}archive.html">归档</a></li>
-      <li><a href="{{ url_prefix }}tags/index.html">标签</a></li>
-      <li><a href="{{ url_prefix }}moments.html">说说</a></li>
-      <li><a href="{{ url_prefix }}friends.html">友链</a></li>
-      <li><a href="{{ url_prefix }}about.html">关于</a></li>
-    </ul>
   </div>
 </nav>
