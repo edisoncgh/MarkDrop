@@ -89,3 +89,47 @@ class GeneratorWriteToCustomDirTest(TestCase):
             # 其他文件应被清除
             self.assertFalse((custom_path / "index.html").exists())
             self.assertFalse(other_dir.exists())
+
+    def test_clean_output_preserves_cname_file(self):
+        """清理输出目录时应保留 CNAME 文件（GitHub Pages 自定义域名配置）"""
+        from blog.utils.generator import StaticSiteGenerator
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            custom_path = Path(tmpdir) / "site_output"
+            custom_path.mkdir()
+
+            (custom_path / "CNAME").write_text("www.example.com")
+            (custom_path / "index.html").write_text("<html></html>")
+
+            with override_settings(OUTPUT_DIR=str(custom_path)):
+                gen = StaticSiteGenerator()
+                gen.output_dir = custom_path
+                gen._clean_output()
+
+            # CNAME 应保留
+            self.assertTrue((custom_path / "CNAME").exists())
+            self.assertEqual((custom_path / "CNAME").read_text(), "www.example.com")
+
+            # 其他文件应被清除
+            self.assertFalse((custom_path / "index.html").exists())
+
+
+class GeneratedGitignoreTest(TestCase):
+    """生成器应在输出目录写入 .gitignore，防止 macOS AppleDouble 等垃圾文件被提交"""
+
+    def test_generate_writes_gitignore(self):
+        from blog.utils.generator import StaticSiteGenerator
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            custom_path = Path(tmpdir) / "site_output"
+            custom_path.mkdir()
+            with override_settings(OUTPUT_DIR=str(custom_path)):
+                gen = StaticSiteGenerator()
+                gen.output_dir = custom_path
+                gen._write_gitignore()
+
+                gitignore = custom_path / ".gitignore"
+                self.assertTrue(gitignore.exists())
+                content = gitignore.read_text(encoding="utf-8")
+                self.assertIn("._*", content)
+                self.assertIn(".DS_Store", content)

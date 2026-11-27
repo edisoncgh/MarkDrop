@@ -12,6 +12,14 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 
+def _ignore_missing_on_exc(func, path, exc):
+    """rmtree 回调：exFAT 上 AppleDouble(._) 文件会被 macOS 动态物化/回收，
+    删除过程中条目可能已不存在，ENOENT 对清理操作等同于成功。"""
+    if isinstance(exc, FileNotFoundError):
+        return
+    raise exc
+
+
 class StaticSiteGenerator:
     """静态站点生成器"""
 
@@ -59,15 +67,20 @@ class StaticSiteGenerator:
         print(f"  生成: {relative_path}")
 
     def _clean_output(self):
-        """清理输出目录（保留 .git）"""
+        """清理输出目录（保留 .git 和 CNAME）"""
         print("[CLEAN] 清理输出目录...")
         self.output_dir.mkdir(parents=True, exist_ok=True)
         for item in self.output_dir.iterdir():
-            if item.name != ".git":
+            if item.name in (".git", "CNAME"):
+                continue
+            try:
                 if item.is_dir():
-                    shutil.rmtree(item)
+                    shutil.rmtree(item, onexc=_ignore_missing_on_exc)
                 else:
                     item.unlink()
+            except FileNotFoundError:
+                # exFAT 竞态：条目在扫描后已被系统回收，清理目标已达成
+                pass
 
     def _copy_static(self):
         """复制静态资源到输出目录"""
@@ -79,7 +92,7 @@ class StaticSiteGenerator:
             shutil.rmtree(dest)
 
         if self.static_src_dir.exists():
-            shutil.copytree(self.static_src_dir, dest)
+            shutil.copytree(self.static_src_dir, dest, ignore=shutil.ignore_patterns("._*", ".DS_Store"))
 
         # 复制 vendor 资源
         vendor_src = Path(settings.STATICFILES_DIRS[0]) / "vendor"
@@ -87,9 +100,15 @@ class StaticSiteGenerator:
         if vendor_src.exists():
             if vendor_dest.exists():
                 shutil.rmtree(vendor_dest)
-            shutil.copytree(vendor_src, vendor_dest)
+            shutil.copytree(vendor_src, vendor_dest, ignore=shutil.ignore_patterns("._*", ".DS_Store"))
 
         print("  静态资源复制完成")
+
+
+    def _write_gitignore(self):
+        """在输出目录写入 .gitignore，防止 macOS AppleDouble 等垃圾文件进入部署仓库"""
+        content = "# macOS 元数据垃圾文件\n._*\n.DS_Store\n"
+        (self.output_dir / ".gitignore").write_text(content, encoding="utf-8")
 
     def generate_all(self):
         """生成全部静态页面"""
@@ -97,6 +116,7 @@ class StaticSiteGenerator:
 
         self._clean_output()
         self._copy_static()
+        self._write_gitignore()
 
         self._generate_index()
         self._generate_posts()

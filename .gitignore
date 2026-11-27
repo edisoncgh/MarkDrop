@@ -47,6 +47,7 @@ old_blog_backup/
 # OS junk files
 # =========================
 .DS_Store
+._*
 Thumbs.db
 nul
 
@@ -64,8 +65,11 @@ output/
 
 CLAUDE.md
 AGENT.md
+AGENTS.md
 .claude/
 .agent/
+.agents/
+*.bak
 
 .memory/
 system_pic/

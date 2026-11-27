@@ -101,6 +101,25 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Custom settings for EDGP
+
+def _load_dotenv():
+    """加载项目根目录 .env 文件到环境变量（不覆盖已有环境变量）"""
+    env_file = BASE_DIR / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip("'\"")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv()
+
 OUTPUT_DIR = Path(os.environ.get("EDGP_OUTPUT_DIR", str(BASE_DIR / "output")))
 LOCAL_TEMPLATES_DIR = BASE_DIR / "local_templates"  # 本地端模板
 SITE_TEMPLATES_DIR = BASE_DIR / "site_templates"     # 静态站点模板
