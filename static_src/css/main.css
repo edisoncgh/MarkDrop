@@ -1101,6 +1101,20 @@ img {
   margin-bottom: var(--spacing-md);
 }
 
+/* =====================================================
+   死图占位符（迁移遗留）
+   ===================================================== */
+.img-missing {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.img-missing a {
+  color: var(--color-text-muted);
+  text-decoration: underline dotted;
+}
+
 /* 响应式调整 */
 @media (max-width: 768px) {
   :root {
