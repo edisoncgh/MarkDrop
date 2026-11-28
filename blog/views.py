@@ -1,13 +1,16 @@
 import json
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.management import call_command
 from django.http import HttpRequest, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from blog.models import Category, Tag
 from blog.utils import render_markdown
+from blog.utils.generator import StaticSiteGenerator
 
 MAX_PREVIEW_LENGTH = 100_000
 
@@ -15,6 +18,41 @@ MAX_PREVIEW_LENGTH = 100_000
 def index(request):
     """本地端入口页 - 跳转到 Admin 后台"""
     return render(request, "portal.html")
+
+
+@require_POST
+@staff_member_required
+def generate_static_site(request: HttpRequest):
+    """从后台控制台手动生成静态站点"""
+    try:
+        StaticSiteGenerator().generate_all()
+        messages.success(request, "静态页面生成成功！")
+    except Exception as e:
+        messages.error(request, f"静态页面生成失败: {str(e)}")
+    return redirect("admin:index")
+
+
+@require_POST
+@staff_member_required
+def publish_static_site(request: HttpRequest):
+    """从后台控制台生成静态站点并推送到 GitHub Pages"""
+    try:
+        StaticSiteGenerator().generate_all()
+    except Exception as e:
+        messages.error(request, f"静态页面生成失败，未执行推送: {str(e)}")
+        return redirect("admin:index")
+
+    from io import StringIO
+
+    out = StringIO()
+    try:
+        call_command("push", stdout=out)
+        output = out.getvalue().strip()
+        detail = output.splitlines()[-1] if output else "无变更"
+        messages.success(request, f"生成并发布完成: {detail}")
+    except Exception as e:
+        messages.warning(request, f"已生成，但推送失败: {str(e)}（可稍后重试）")
+    return redirect("admin:index")
 
 
 @require_POST

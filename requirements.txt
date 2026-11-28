@@ -1,6 +1,6 @@
 # requirements.txt
-Django>=5.0
-django-simpleui>=2024.1
+Django>=5.1,<5.2
+django-unfold==0.96.0
 Pillow>=10.0
 markdown-it-py>=3.0
 mdit-py-plugins>=0.4

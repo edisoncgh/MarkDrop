@@ -162,7 +162,7 @@ class AdminPublishWiringTest(TestCase):
                         "title": "测试",
                         "content": "正文",
                         "status": "published",
-                        "_save_and_publish": "1",
+                        "blog_post_save_and_publish_static": "1",
                     },
                     follow=False,
                 )

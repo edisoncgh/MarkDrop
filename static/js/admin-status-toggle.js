@@ -39,9 +39,13 @@ document.addEventListener('DOMContentLoaded', function() {
     wrapper.appendChild(label);
     wrapper.appendChild(statusText);
 
-    // 隐藏原始 select，插入 toggle
+    // 隐藏原始 select 和 Unfold 的下拉箭头，插入 toggle
     statusSelect.style.display = 'none';
     statusSelect.parentNode.insertBefore(wrapper, statusSelect.nextSibling);
+    var selectIcon = statusSelect.parentNode.querySelector('.material-symbols-outlined');
+    if (selectIcon && selectIcon.textContent.trim() === 'expand_more') {
+        selectIcon.style.display = 'none';
+    }
 
     // 双向同步
     checkbox.addEventListener('change', function() {

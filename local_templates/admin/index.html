@@ -1,0 +1,150 @@
+{% extends 'admin/base.html' %}
+
+{% load i18n %}
+
+{% block title %}
+    {% if subtitle %}{{ subtitle }} | {% endif %}
+    {{ title }} | {{ site_title|default:_('Django site admin') }}
+{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="edgp-dashboard">
+    <section class="edgp-hero">
+        <div class="edgp-hero-copy">
+            <p class="edgp-eyebrow">EDGP 本地写作工作台</p>
+            <h2>从写作到发布，一步到位。</h2>
+            <p>在这里撰写博文、维护站点配置，并把静态博客生成或发布到 GitHub Pages。</p>
+        </div>
+        <div class="edgp-hero-actions">
+            <a class="edgp-button edgp-button-primary" href="{% url 'admin:blog_post_add' %}">
+                <span class="material-symbols-outlined">edit_note</span>
+                写新博文
+            </a>
+            <form method="post" action="{% url 'blog:generate_static_site' %}">
+                {% csrf_token %}
+                <button class="edgp-button edgp-button-secondary" type="submit">
+                    <span class="material-symbols-outlined">build</span>
+                    生成静态页面
+                </button>
+            </form>
+            <form method="post" action="{% url 'blog:publish_static_site' %}">
+                {% csrf_token %}
+                <button class="edgp-button edgp-button-publish" type="submit">
+                    <span class="material-symbols-outlined">publish</span>
+                    生成并发布上线
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="edgp-stats-grid" aria-label="内容统计">
+        <a class="edgp-stat-card" href="{% url 'admin:blog_post_changelist' %}?status__exact=published">
+            <span class="edgp-stat-value">{{ dashboard_stats.published_posts }}</span>
+            <span class="edgp-stat-label">已发布博文</span>
+        </a>
+        <a class="edgp-stat-card" href="{% url 'admin:blog_post_changelist' %}?status__exact=draft">
+            <span class="edgp-stat-value">{{ dashboard_stats.draft_posts }}</span>
+            <span class="edgp-stat-label">草稿</span>
+        </a>
+        <a class="edgp-stat-card" href="{% url 'admin:blog_post_changelist' %}?is_pinned__exact=1">
+            <span class="edgp-stat-value">{{ dashboard_stats.pinned_posts }}</span>
+            <span class="edgp-stat-label">置顶博文</span>
+        </a>
+        <a class="edgp-stat-card" href="{% url 'admin:blog_moment_changelist' %}">
+            <span class="edgp-stat-value">{{ dashboard_stats.moments }}</span>
+            <span class="edgp-stat-label">说说</span>
+        </a>
+        <a class="edgp-stat-card" href="{% url 'admin:blog_category_changelist' %}">
+            <span class="edgp-stat-value">{{ dashboard_stats.categories }}</span>
+            <span class="edgp-stat-label">分类</span>
+        </a>
+        <a class="edgp-stat-card" href="{% url 'admin:blog_tag_changelist' %}">
+            <span class="edgp-stat-value">{{ dashboard_stats.tags }}</span>
+            <span class="edgp-stat-label">标签</span>
+        </a>
+    </section>
+
+    <div class="edgp-dashboard-columns">
+        <section class="edgp-panel">
+            <div class="edgp-panel-header">
+                <h3>发布流程</h3>
+            </div>
+            <ol class="edgp-workflow">
+                <li>
+                    <span class="edgp-step-number">1</span>
+                    <div>
+                        <strong>编辑内容</strong>
+                        <p>博文支持 Markdown 实时预览；站点配置、友链、说说也可以在后台直接维护。</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="edgp-step-number">2</span>
+                    <div>
+                        <strong>保存并生成静态页面</strong>
+                        <p>在任意内容编辑页点击该按钮，或使用上方“生成静态页面”，更新本地输出目录。</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="edgp-step-number">3</span>
+                    <div>
+                        <strong>生成并发布上线</strong>
+                        <p>生成后自动提交并推送输出仓库；网络失败时会显示警告，不会误报成功。</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="edgp-panel">
+            <div class="edgp-panel-header edgp-panel-header-row">
+                <h3>最近编辑</h3>
+                <a href="{% url 'admin:blog_post_changelist' %}">全部博文</a>
+            </div>
+            <div class="edgp-recent-list">
+                {% for post in recent_posts %}
+                    <a class="edgp-recent-item" href="{% url 'admin:blog_post_change' post.pk %}">
+                        <span class="edgp-recent-title">{{ post.title }}</span>
+                        <span class="edgp-recent-meta {% if post.status == 'published' %}is-published{% endif %}">
+                            {% if post.status == 'published' %}已发布{% else %}草稿{% endif %}
+                            {% if post.is_pinned %} · 置顶{% endif %}
+                        </span>
+                    </a>
+                {% empty %}
+                    <p class="edgp-empty">还没有博文，从“写新博文”开始吧。</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="edgp-panel">
+        <div class="edgp-panel-header">
+            <h3>常用入口</h3>
+        </div>
+        <div class="edgp-quick-grid">
+            <a href="{% url 'admin:blog_siteconfig_changelist' %}">
+                <span class="material-symbols-outlined">settings</span>
+                站点配置
+            </a>
+            <a href="{% url 'admin:blog_moment_changelist' %}">
+                <span class="material-symbols-outlined">chat_bubble</span>
+                说说管理
+            </a>
+            <a href="{% url 'admin:blog_friendlink_changelist' %}">
+                <span class="material-symbols-outlined">link</span>
+                友链管理
+            </a>
+            <a href="{% url 'admin:blog_category_changelist' %}">
+                <span class="material-symbols-outlined">category</span>
+                分类管理
+            </a>
+            <a href="{% url 'admin:blog_tag_changelist' %}">
+                <span class="material-symbols-outlined">sell</span>
+                标签管理
+            </a>
+        </div>
+    </section>
+</div>
+{% endblock %}

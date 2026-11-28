@@ -5,17 +5,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 在 select 旁边添加 + 按钮
     var wrapper = document.createElement('div');
-    wrapper.style.display = 'inline-block';
-    wrapper.style.marginLeft = '8px';
-    wrapper.style.verticalAlign = 'middle';
+    wrapper.className = 'category-inline-actions';
 
     var addBtn = document.createElement('button');
     addBtn.type = 'button';
-    addBtn.className = 'btn btn-sm btn-default';
+    addBtn.className = 'category-inline-add';
     addBtn.textContent = '+ 新建分类';
-    addBtn.style.padding = '4px 12px';
-    addBtn.style.fontSize = '13px';
-    addBtn.style.cursor = 'pointer';
     addBtn.onclick = showCreateDialog;
     wrapper.appendChild(addBtn);
 

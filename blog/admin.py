@@ -2,6 +2,9 @@ from django.contrib import admin
 from django.contrib import messages
 from django.core.management import call_command
 from django.utils.html import format_html
+from unfold.admin import ModelAdmin
+from unfold.decorators import action
+
 from .models import Post, Category, Tag, Moment, FriendLink, SiteConfig
 from .utils.generator import StaticSiteGenerator
 
@@ -41,6 +44,16 @@ class StaticPublishingAdminMixin:
     """为内容模型提供保存后生成/发布能力"""
 
     actions = [regenerate_static]
+    actions_submit_line = ["save_and_generate_static", "save_and_publish_static"]
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        """Unfold 默认只在编辑已有对象时显示 submit line actions；这里让新增页也显示。"""
+        extra_context = extra_context or {}
+        if object_id is None:
+            extra_context.setdefault(
+                "actions_submit_line", self.get_actions_submit_line(request, 0)
+            )
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
     def response_add(self, request, obj, post_url_continue=None):
         self._handle_static_save_action(request)
@@ -50,11 +63,30 @@ class StaticPublishingAdminMixin:
         self._handle_static_save_action(request)
         return super().response_change(request, obj)
 
+    def _submit_action_key(self, action_name):
+        return f"{self.model._meta.app_label}_{self.model._meta.model_name}_{action_name}"
+
     def _handle_static_save_action(self, request):
-        if '_save_and_publish' in request.POST:
+        publish_keys = {
+            "_save_and_publish",
+            self._submit_action_key("save_and_publish_static"),
+        }
+        generate_keys = {
+            "_save_and_generate",
+            self._submit_action_key("save_and_generate_static"),
+        }
+        if any(key in request.POST for key in publish_keys):
             self._save_generate_push(request)
-        elif '_save_and_generate' in request.POST:
+        elif any(key in request.POST for key in generate_keys):
             self._try_generate(request)
+
+    @action(description="保存并生成静态页面", icon="build")
+    def save_and_generate_static(self, request, obj):
+        """按钮仅触发表单提交；生成在 response_add/response_change 中执行，确保 M2M 已保存。"""
+
+    @action(description="保存并发布上线", icon="publish")
+    def save_and_publish_static(self, request, obj):
+        """按钮仅触发表单提交；发布在 response_add/response_change 中执行，确保 M2M 已保存。"""
 
     def _try_generate(self, request):
         try:
@@ -78,12 +110,9 @@ class StaticPublishingAdminMixin:
         self._try_generate(request)
         self._try_push(request)
 
-    class Media:
-        js = ('/static/js/admin-save-generate.js',)
-
 
 @admin.register(Category)
-class CategoryAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class CategoryAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ["name", "slug", "order", "post_count"]
     list_editable = ["order"]
     prepopulated_fields = {"slug": ("name",)}
@@ -96,7 +125,7 @@ class CategoryAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(Tag)
-class TagAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class TagAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ["name", "slug", "post_count"]
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ["name"]
@@ -108,7 +137,7 @@ class TagAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(Post)
-class PostAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class PostAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ["title", "is_pinned", "category", "status_colored", "published_at", "tag_list"]
     list_filter = ["status", "is_pinned", "category", "tags", "created_at"]
     list_editable = ["category"]
@@ -124,9 +153,15 @@ class PostAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
 
     def status_colored(self, obj):
         if obj.status == 'published':
-            return format_html('<span style="color:#67c23a; font-weight:bold;">已发布</span>')
-        return format_html('<span style="color:#909399;">草稿</span>')
+            return format_html('<span style="color:#67c23a; font-weight:bold; white-space:nowrap;">已发布</span>')
+        return format_html('<span style="color:#909399; white-space:nowrap;">草稿</span>')
     status_colored.short_description = '状态'
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if db_field.name == "category" and formfield:
+            formfield.empty_label = "未分类"
+        return formfield
 
     class Media:
         css = {
@@ -141,14 +176,13 @@ class PostAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
             '/static/js/admin-category-inline.js',
             '/static/js/admin-tag-input.js',
             '/static/js/admin-status-toggle.js',
-            '/static/js/admin-save-generate.js',
         )
 
     actions = [regenerate_static, publish_posts, unpublish_posts]
 
 
 @admin.register(Moment)
-class MomentAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class MomentAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ['id', 'content_preview', 'created_at']
     list_filter = ['created_at']
 
@@ -158,7 +192,7 @@ class MomentAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(FriendLink)
-class FriendLinkAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class FriendLinkAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ['name', 'url', 'order', 'is_active', 'avatar_preview']
     list_editable = ['order', 'is_active']
     search_fields = ['name', 'url']
@@ -171,7 +205,7 @@ class FriendLinkAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(SiteConfig)
-class SiteConfigAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+class SiteConfigAdmin(StaticPublishingAdminMixin, ModelAdmin):
     list_display = ['key', 'value_preview', 'description']
     search_fields = ['key', 'description']
 

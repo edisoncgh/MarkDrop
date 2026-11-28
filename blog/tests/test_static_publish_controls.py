@@ -11,7 +11,7 @@ from blog.models import Category, FriendLink, Moment, Post, SiteConfig, Tag
 
 
 class StaticPublishControlsTest(TestCase):
-    def test_content_admins_include_publish_script(self):
+    def test_content_admins_configure_native_publish_actions(self):
         site = AdminSite()
         admins = [
             CategoryAdmin(Category, site),
@@ -23,7 +23,8 @@ class StaticPublishControlsTest(TestCase):
         ]
         for model_admin in admins:
             with self.subTest(admin=model_admin.__class__.__name__):
-                self.assertIn("/static/js/admin-save-generate.js", str(model_admin.media))
+                self.assertIn("save_and_generate_static", model_admin.actions_submit_line)
+                self.assertIn("save_and_publish_static", model_admin.actions_submit_line)
 
     def test_site_config_save_and_generate_triggers_generator(self):
         user = User.objects.create_superuser("admin", "a@b.c", "pw")
@@ -37,7 +38,7 @@ class StaticPublishControlsTest(TestCase):
                     "key": "about",
                     "value": "新内容",
                     "description": "",
-                    "_save_and_generate": "1",
+                    "blog_siteconfig_save_and_generate_static": "1",
                 },
             )
 

@@ -26,7 +26,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (selectorBox) {
         selectorBox.parentNode.insertBefore(container, selectorBox.nextSibling);
+    } else {
+        var relatedWrapper = tagSelect.closest('.related-widget-wrapper');
+        if (relatedWrapper) {
+            relatedWrapper.style.display = 'none';
+            relatedWrapper.parentNode.insertBefore(container, relatedWrapper.nextSibling);
+        } else {
+            tagSelect.style.display = 'none';
+            tagSelect.parentNode.insertBefore(container, tagSelect.nextSibling);
+        }
     }
+
+    var helpText = document.getElementById('id_tags_helptext');
+    if (!helpText) {
+        var tagFieldContainer = tagSelect.closest('.field-row') || tagSelect.closest('.grow.relative');
+        if (tagFieldContainer) {
+            Array.prototype.forEach.call(tagFieldContainer.querySelectorAll('div'), function(el) {
+                if (!helpText && el.textContent.indexOf('Command') !== -1 && el.children.length === 0) {
+                    helpText = el;
+                }
+            });
+        }
+    }
+    if (helpText) helpText.style.display = 'none';
 
     // 点击容器时聚焦输入框
     container.addEventListener('click', function(e) {

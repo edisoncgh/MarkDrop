@@ -11,7 +11,7 @@ MarkDrop 是一个基于 Django 的静态博客生成器。在本地 WebUI 用 M
 - **响应式布局** — 桌面端与移动端自适应
 - **静态生成** — `python manage.py generate` 输出纯 HTML，无服务端依赖
 - **一键部署** — `python manage.py push` 推送到 GitHub Pages
-- **内容管理** — Django Admin 后台，支持博文置顶与保存后生成/发布
+- **现代内容后台** — django-unfold 控制台、Markdown 实时预览、博文置顶、一键生成/发布
 
 ## 内容模型
 
@@ -45,7 +45,7 @@ output/
 
 ### 环境要求
 
-- Python 3.10+
+- Python 3.12+
 - Git
 
 ### 安装
@@ -73,7 +73,9 @@ macOS 上可以直接双击项目根目录的 `启动EDGP.command`：它会启�
 
 ### 同步与发布
 
-博文、分类、标签、说说、友链、站点配置的编辑页底部都有两个额外按钮：
+后台首页提供内容统计、最近编辑和三个核心入口：**写新博文**、**生成静态页面**、**生成并发布上线**。
+
+博文、分类、标签、说说、友链、站点配置的编辑页底部也有两个额外按钮：
 
 - **保存并生成静态页面**：只重新生成本地静态文件
 - **保存并发布上线**：保存后重新生成并推送到 GitHub Pages
@@ -124,7 +126,7 @@ EDGP/
 │   ├── base.html
 │   ├── components/         # 导航栏、页脚、上下篇等
 │   └── pages/              # 各页面模板
-├── local_templates/        # 本地管理端模板（入口页）
+├── local_templates/        # 本地管理端模板（入口页、后台控制台）
 ├── static_src/             # 静态站点资源
 │   ├── css/main.css        # 设计系统（深色/浅色主题变量）
 │   └── js/main.js          # 交互功能（主题切换、菜单、进度条等）
@@ -145,7 +147,7 @@ EDGP/
 | 前端 | 原生 CSS 变量系统, 原生 JavaScript |
 | 数学 | KaTeX |
 | 图表 | Mermaid |
-| 后台 | django-simpleui |
+| 后台 | django-unfold |
 | 部署 | GitHub Pages |
 
 ## 管理命令
