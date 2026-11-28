@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', function() {
         spellChecker: false,
         autosave: {
             enabled: true,
-            uniqueId: 'edgp-post-content',
+            uniqueId: 'edgp-post-content-' + window.location.pathname,
             delay: 5000
         },
         placeholder: '在此输入 Markdown 内容...',

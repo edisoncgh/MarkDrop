@@ -16,6 +16,7 @@
         {% for post in posts %}
         <article class="post-card">
             <h2 class="post-card-title">
+                {% if post.is_pinned %}<span class="pin-badge">置顶</span>{% endif %}
                 <a href="{{ url_prefix }}posts/{{ post.published_at.year }}/{{ post.slug }}.html">{{ post.title }}</a>
             </h2>
             <div class="post-card-meta">

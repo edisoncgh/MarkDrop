@@ -68,6 +68,7 @@ class Post(models.Model):
     status = models.CharField(
         "状态", max_length=20, choices=STATUS_CHOICES, default="draft"
     )
+    is_pinned = models.BooleanField("置顶", default=False)
 
     category = models.ForeignKey(
         Category,
@@ -89,7 +90,7 @@ class Post(models.Model):
     class Meta:
         verbose_name = "博文"
         verbose_name_plural = "博文"
-        ordering = ["-published_at", "-created_at"]
+        ordering = ["-is_pinned", "-published_at", "-created_at"]
 
     def __str__(self):
         return self.title

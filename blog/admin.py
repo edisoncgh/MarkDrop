@@ -37,8 +37,53 @@ def unpublish_posts(modeladmin, request, queryset):
 unpublish_posts.short_description = '将选中的文章设为草稿'
 
 
+class StaticPublishingAdminMixin:
+    """为内容模型提供保存后生成/发布能力"""
+
+    actions = [regenerate_static]
+
+    def response_add(self, request, obj, post_url_continue=None):
+        self._handle_static_save_action(request)
+        return super().response_add(request, obj, post_url_continue)
+
+    def response_change(self, request, obj):
+        self._handle_static_save_action(request)
+        return super().response_change(request, obj)
+
+    def _handle_static_save_action(self, request):
+        if '_save_and_publish' in request.POST:
+            self._save_generate_push(request)
+        elif '_save_and_generate' in request.POST:
+            self._try_generate(request)
+
+    def _try_generate(self, request):
+        try:
+            generator = StaticSiteGenerator()
+            generator.generate_all()
+            messages.success(request, '内容已保存，静态页面生成成功！')
+        except Exception as e:
+            messages.warning(request, f'内容已保存，但静态页面生成失败: {str(e)}')
+
+    def _try_push(self, request):
+        from io import StringIO
+
+        out = StringIO()
+        try:
+            call_command("push", stdout=out)
+            messages.success(request, f'推送完成: {out.getvalue().strip().splitlines()[-1] if out.getvalue().strip() else "无变更"}')
+        except Exception as e:
+            messages.warning(request, f'已生成，但推送失败: {str(e)}（可稍后手动 python manage.py push）')
+
+    def _save_generate_push(self, request):
+        self._try_generate(request)
+        self._try_push(request)
+
+    class Media:
+        js = ('/static/js/admin-save-generate.js',)
+
+
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
     list_display = ["name", "slug", "order", "post_count"]
     list_editable = ["order"]
     prepopulated_fields = {"slug": ("name",)}
@@ -51,7 +96,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(Tag)
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
     list_display = ["name", "slug", "post_count"]
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ["name"]
@@ -63,16 +108,16 @@ class TagAdmin(admin.ModelAdmin):
 
 
 @admin.register(Post)
-class PostAdmin(admin.ModelAdmin):
-    list_display = ["title", "category", "status_colored", "published_at", "tag_list"]
-    list_filter = ["status", "category", "tags", "created_at"]
+class PostAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
+    list_display = ["title", "is_pinned", "category", "status_colored", "published_at", "tag_list"]
+    list_filter = ["status", "is_pinned", "category", "tags", "created_at"]
     list_editable = ["category"]
     search_fields = ["title", "content"]
     filter_horizontal = []  # 使用自定义 tag-input 组件替代
     date_hierarchy = "published_at"
 
     fieldsets = (
-        ("基本信息", {"fields": ("title", "status", "category", "tags")}),
+        ("基本信息", {"fields": ("title", "status", "is_pinned", "category", "tags")}),
         ("内容", {"fields": ("content", "cover_image")}),
         ("时间", {"fields": ("published_at",), "classes": ("collapse",)}),
     )
@@ -82,46 +127,6 @@ class PostAdmin(admin.ModelAdmin):
             return format_html('<span style="color:#67c23a; font-weight:bold;">已发布</span>')
         return format_html('<span style="color:#909399;">草稿</span>')
     status_colored.short_description = '状态'
-
-    def response_add(self, request, obj, post_url_continue=None):
-        """新建文章后，如果点了"保存并生成"则触发静态生成"""
-        if '_save_and_publish' in request.POST:
-            self._save_generate_push(request)
-        elif '_save_and_generate' in request.POST:
-            self._try_generate(request)
-        return super().response_add(request, obj, post_url_continue)
-
-    def response_change(self, request, obj):
-        """编辑文章后，如果点了"保存并生成"则触发静态生成"""
-        if '_save_and_publish' in request.POST:
-            self._save_generate_push(request)
-        elif '_save_and_generate' in request.POST:
-            self._try_generate(request)
-        return super().response_change(request, obj)
-
-    def _try_generate(self, request):
-        try:
-            generator = StaticSiteGenerator()
-            generator.generate_all()
-            messages.success(request, '文章已保存，静态页面生成成功！')
-        except Exception as e:
-            messages.warning(request, f'文章已保存，但静态页面生成失败: {str(e)}')
-
-    def _try_push(self, request):
-        """执行推送，失败仅警告不影响已保存内容"""
-        from io import StringIO
-
-        out = StringIO()
-        try:
-            call_command("push", stdout=out)
-            messages.success(request, f'推送完成: {out.getvalue().strip().splitlines()[-1] if out.getvalue().strip() else "无变更"}')
-        except Exception as e:
-            messages.warning(request, f'已生成，但推送失败: {str(e)}（可稍后手动 python manage.py push）')
-
-    def _save_generate_push(self, request):
-        """生成并推送的串联流程"""
-        self._try_generate(request)
-        self._try_push(request)
 
     class Media:
         css = {
@@ -143,7 +148,7 @@ class PostAdmin(admin.ModelAdmin):
 
 
 @admin.register(Moment)
-class MomentAdmin(admin.ModelAdmin):
+class MomentAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
     list_display = ['id', 'content_preview', 'created_at']
     list_filter = ['created_at']
 
@@ -153,7 +158,7 @@ class MomentAdmin(admin.ModelAdmin):
 
 
 @admin.register(FriendLink)
-class FriendLinkAdmin(admin.ModelAdmin):
+class FriendLinkAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
     list_display = ['name', 'url', 'order', 'is_active', 'avatar_preview']
     list_editable = ['order', 'is_active']
     search_fields = ['name', 'url']
@@ -166,7 +171,7 @@ class FriendLinkAdmin(admin.ModelAdmin):
 
 
 @admin.register(SiteConfig)
-class SiteConfigAdmin(admin.ModelAdmin):
+class SiteConfigAdmin(StaticPublishingAdminMixin, admin.ModelAdmin):
     list_display = ['key', 'value_preview', 'description']
     search_fields = ['key', 'description']
 

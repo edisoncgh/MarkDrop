@@ -1,12 +1,8 @@
-// 在文章编辑页添加"保存并生成静态页面"按钮
+// 在内容编辑页添加"保存并生成静态页面"按钮
 document.addEventListener('DOMContentLoaded', function() {
     // 找到 Django admin 的提交按钮行
     var submitRow = document.querySelector('.submit-row');
     if (!submitRow) return;
-
-    // 仅在 Post 编辑页生效
-    var isPostPage = document.getElementById('id_content');
-    if (!isPostPage) return;
 
     var saveBtn = submitRow.querySelector('input[name="_save"]');
     if (!saveBtn) return;

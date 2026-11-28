@@ -6,12 +6,12 @@ MarkDrop 是一个基于 Django 的静态博客生成器。在本地 WebUI 用 M
 
 ## 功能特性
 
-- **Markdown 撰写** — 支持 GFM 语法、代码高亮（Pygments）、Mermaid 图表、KaTeX 数学公式
+- **Markdown 撰写** — 支持 GFM 语法、代码高亮（Pygments）、Mermaid 图表、KaTeX 数学公式、实时预览/双栏预览
 - **深色/浅色主题** — 一键切换，状态持久化到 localStorage
 - **响应式布局** — 桌面端与移动端自适应
 - **静态生成** — `python manage.py generate` 输出纯 HTML，无服务端依赖
 - **一键部署** — `python manage.py push` 推送到 GitHub Pages
-- **内容管理** — Django Admin 后台，SimpleUI 美化界面
+- **内容管理** — Django Admin 后台，支持博文置顶与保存后生成/发布
 
 ## 内容模型
 
@@ -69,6 +69,16 @@ macOS 上可以直接双击项目根目录的 `启动EDGP.command`：它会启�
 ```
 
 访问 `http://127.0.0.1:8000/` 进入管理入口页，点击进入后台撰写内容。停止服务时在终端按 `Ctrl+C`。
+
+
+### 同步与发布
+
+博文、分类、标签、说说、友链、站点配置的编辑页底部都有两个额外按钮：
+
+- **保存并生成静态页面**：只重新生成本地静态文件
+- **保存并发布上线**：保存后重新生成并推送到 GitHub Pages
+
+博文编辑页勾选 **置顶** 后，会排在首页、博文列表、分类页和标签页前面；归档页仍按时间排列。
 
 ### 生成静态站点
 

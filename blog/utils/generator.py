@@ -278,7 +278,7 @@ class StaticSiteGenerator:
         from ..models import Post, Category, Tag, Moment
 
         print("[PAGE] 生成首页...")
-        published_posts = Post.objects.filter(status="published").order_by("-published_at")
+        published_posts = Post.objects.filter(status="published").order_by("-is_pinned", "-published_at")
         posts = published_posts[:10]
         categories = Category.objects.all()
         tags = Tag.objects.all()
@@ -307,20 +307,25 @@ class StaticSiteGenerator:
         from ..models import Post
 
         print("[POSTS] 生成博文页面...")
-        posts = list(Post.objects.filter(status="published").order_by("-published_at"))
+        list_posts = list(
+            Post.objects.filter(status="published").order_by("-is_pinned", "-published_at")
+        )
+        chronological_posts = list(
+            Post.objects.filter(status="published").order_by("-published_at")
+        )
 
         # 先生成博文列表页 (output/posts.html)
         list_context = self._get_context(
-            {"posts": posts, "active_page": "posts"},
+            {"posts": list_posts, "active_page": "posts"},
             static_prefix="static",
             url_prefix="",
         )
         list_html = render_to_string("pages/posts.html", list_context)
         self._write_page("posts.html", list_html)
 
-        for i, post in enumerate(posts):
-            prev_post = posts[i - 1] if i > 0 else None
-            next_post = posts[i + 1] if i < len(posts) - 1 else None
+        for i, post in enumerate(chronological_posts):
+            prev_post = chronological_posts[i - 1] if i > 0 else None
+            next_post = chronological_posts[i + 1] if i < len(chronological_posts) - 1 else None
 
             year = post.published_at.year if post.published_at else post.created_at.year
 
@@ -398,7 +403,7 @@ class StaticSiteGenerator:
 
         # 生成每个标签页
         for tag in tags:
-            posts = Post.objects.filter(status="published", tags=tag)
+            posts = Post.objects.filter(status="published", tags=tag).order_by("-is_pinned", "-published_at")
             context = self._get_context(
                 {"tag": tag, "posts": posts, "active_page": "tags"},
                 static_prefix="../static",  # 从 tags/ 回到 static
@@ -414,7 +419,7 @@ class StaticSiteGenerator:
         print("[CATEGORIES] 生成分类页...")
 
         for cat in Category.objects.all():
-            posts = Post.objects.filter(status="published", category=cat)
+            posts = Post.objects.filter(status="published", category=cat).order_by("-is_pinned", "-published_at")
             context = self._get_context(
                 {"category": cat, "posts": posts, "active_page": "posts"},
                 static_prefix="../static",  # 从 categories/ 回到 static
